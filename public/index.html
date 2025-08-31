@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speech-to-Text Transcriber</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f2f5; /* Light gray background */
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            color: #333;
+            box-sizing: border-box;
+        }
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            width: 100%;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50; /* Darker blue/gray heading */
+            margin-bottom: 25px;
+            font-size: 2em;
+            font-weight: 600;
+        }
+        .upload-section {
+            margin-bottom: 25px;
+            padding: 20px;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            background-color: #fdfdfd;
+            text-align: center;
+        }
+        .upload-section label {
+            display: block;
+            margin-bottom: 15px;
+            font-size: 1.05em;
+            font-weight: 500;
+            color: #34495e;
+        }
+        input[type="file"] {
+            display: block;
+            margin: 0 auto 20px auto;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: calc(100% - 20px);
+            max-width: 350px;
+            box-sizing: border-box;
+            background-color: #fff;
+            cursor: pointer;
+        }
+        button {
+            background-color: #3498db; /* Blue button */
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto;
+        }
+        button:hover {
+            background-color: #2980b9; /* Darker blue on hover */
+        }
+        button:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+        .message {
+            margin-top: 20px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            text-align: center;
+            display: none;
+        }
+        .message.error {
+            background-color: #fbe9e7; /* Light red */
+            color: #c0392b; /* Dark red */
+            border: 1px solid #e74c3c;
+        }
+        .message.success {
+            background-color: #e8f5e9; /* Light green */
+            color: #27ae60; /* Dark green */
+            border: 1px solid #2ecc71;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 30px;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            font-weight: 600;
+        }
+        pre {
+            background-color: #ecf0f1; /* Lighter gray */
+            padding: 20px;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            border: 1px solid #bdc3c7;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.5;
+            color: #34495e;
+            text-align: left;
+            font-size: 0.95em;
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-left-color: #ffffff;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Speech-to-Text Transcriber</h1>
+
+        <div class="upload-section">
+            <form id="uploadForm" enctype="multipart/form-data">
+                <label for="audioFile">Upload an Audio File to Transcribe</label>
+                <input type="file" id="audioFile" name="audio" accept="audio/*" required>
+                <button type="submit" id="submitButton">
+                    Transcribe <span class="spinner" id="loadingSpinner"></span>
+                </button>
+            </form>
+            <div id="message" class="message"></div>
+        </div>
+
+        <h2>Transcription Result</h2>
+        <pre id="result">Upload an audio file and click "Transcribe" to see the results here.</pre>
+    </div>
+
+    <script>
+        document.getElementById('uploadForm').addEventListener('submit', async function(event) {
+            event.preventDefault();
+
+            const fileInput = document.getElementById('audioFile');
+            const messageDiv = document.getElementById('message');
+            const resultPre = document.getElementById('result');
+            const submitButton = document.getElementById('submitButton');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+
+            // Reset UI and disable button
+            messageDiv.style.display = 'none';
+            resultPre.textContent = '' // Clear previous result
+            submitButton.disabled = true;
+            loadingSpinner.style.display = 'inline-block'; // Show spinner
+
+            if (fileInput.files.length === 0) {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = 'Please select an audio file.';
+                messageDiv.style.display = 'block';
+                submitButton.disabled = false;
+                loadingSpinner.style.display = 'none';
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('audio', fileInput.files[0]);
+
+            messageDiv.className = 'message success';
+            messageDiv.textContent = 'Processing your audio... This may take a moment.';
+            messageDiv.style.display = 'block';
+            resultPre.textContent = ''; // Ensure result area is clear during processing
+
+            try {
+                const response = await fetch('/transcribe', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText || `HTTP error! status: ${response.status}`);
+                }
+
+                const result = await response.json();
+                resultPre.textContent = JSON.stringify(result, null, 2);
+                messageDiv.className = 'message success';
+                messageDiv.textContent = 'Transcription successful!';
+            } catch (error) {
+                messageDiv.className = 'message error';
+                messageDiv.textContent = `Error: ${error.message}`;
+                console.error('Transcription error:', error);
+            } finally {
+                submitButton.disabled = false;
+                loadingSpinner.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "transcriber-app",
+  "version": "1.0.0",
+  "description": "Speech-to-Text Transcriber with Node.js and Python (Ollama)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "speech-to-text",
+    "transcription",
+    "ollama",
+    "llama",
+    "node.js",
+    "python"
+  ],
+  "author": "RAGHAV Vyas",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
